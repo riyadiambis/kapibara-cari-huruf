@@ -303,6 +303,49 @@ function resizeArena() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.scale(dpr, dpr);
   ctx.imageSmoothingEnabled = false;
+  lukisPadang(dpr);
+}
+
+// Padang rumput dilukis sekali saat ukuran layar berubah, lalu ditempel tiap bingkai.
+const padang = document.createElement('canvas');
+function lukisPadang(dpr) {
+  padang.width = canvas.width;
+  padang.height = canvas.height;
+  const g = padang.getContext('2d'), P = 4; // satu piksel gambar = 4 px layar
+  g.scale(dpr, dpr);
+  let benih = 7;
+  const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
+  const kotak = (w, x, y, l, t) => { g.fillStyle = w; g.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, l * P, t * P); };
+  const W = arenaWidth, H = arenaHeight;
+
+  const ubin = 48;
+  for (let y = 0; y < H; y += ubin) for (let x = 0; x < W; x += ubin) {
+    g.fillStyle = (x / ubin + y / ubin) % 2 ? '#86D06A' : '#7DC962';
+    g.fillRect(x, y, ubin, ubin);
+  }
+  const sebar = (luas, f) => { for (let i = 0; i < (W * H) / luas; i++) f(acak() * W, acak() * H); };
+  sebar(5200, (x, y) => { kotak('#5FB049', x, y, 1, 2); kotak('#5FB049', x + 8, y, 1, 2); kotak('#5FB049', x + 4, y - 4, 1, 3); });
+  const BUNGA = ['#FFFFFF', '#FF9DBB', '#FFE066', '#C9A7FF'];
+  sebar(11000, (x, y) => { const w = BUNGA[Math.floor(acak() * 4)]; kotak(w, x - 4, y, 3, 1); kotak(w, x, y - 4, 1, 3); kotak('#F2A03D', x, y, 1, 1); });
+  // Jalan setapak menyilang
+  const jy = H * 0.52;
+  for (let x = 0; x < W; x += P * 3) { const o = Math.sin(x / 70) * 14; kotak('#EAD3A0', x, jy + o - 18, 3, 10); kotak('#D9BD84', x, jy + o + 20, 3, 1); if (acak() < 0.3) kotak('#D9BD84', x, jy + o - 10 + acak() * 24, 2, 1); }
+  // Kolam di sudut
+  const k = Math.min(W, H) * 0.17, kx = W * 0.86, ky = H * 0.86;
+  const bulat = (w, r) => { for (let y = -r; y <= r; y += P) { const l = Math.sqrt(r * r - y * y) * 1.35; kotak(w, kx - l, ky + y, Math.round((2 * l) / P), 1); } };
+  bulat('#E9D9A6', k); bulat('#4FB6E8', k - 9); bulat('#74CBF2', k - 20);
+  kotak('#D6F2FF', kx - k * 0.5, ky - k * 0.25, 5, 1); kotak('#D6F2FF', kx + k * 0.15, ky + k * 0.2, 4, 1);
+  kotak('#3F9A4B', kx - k * 0.2, ky + k * 0.35, 5, 3); kotak('#FF9DBB', kx - k * 0.2 + 8, ky + k * 0.35 - 4, 2, 2);
+  // Pohon dan semak di tepi atas dan samping
+  const pohon = (x, y) => {
+    kotak('rgba(20,60,20,.22)', x - 24, y + 20, 13, 3);
+    kotak('#7A4A22', x - 4, y + 4, 3, 5);
+    kotak('#2F8F46', x - 24, y - 24, 13, 8); kotak('#2F8F46', x - 16, y - 32, 9, 12);
+    kotak('#46AD5C', x - 20, y - 28, 9, 5); kotak('#6CC97C', x - 12, y - 28, 3, 2);
+    kotak('#FF8A1E', x - 12, y - 8, 2, 2); kotak('#FF8A1E', x + 8, y - 16, 2, 2);
+  };
+  for (let x = 24; x < W; x += 74) pohon(x, 14 + acak() * 10);
+  for (let y = 96; y < H - 40; y += 104) { pohon(2, y + acak() * 20); if (y < H * 0.6) pohon(W - 2, y + 40 + acak() * 20); }
 }
 
 window.addEventListener('resize', resizeArena);
@@ -867,19 +910,7 @@ function drawChibiCapybara(ctx, x, y, size, facing, isWalking, walkTimer, hopY, 
    8. RENDERING ENGINE
    ========================================================================== */
 function renderGame() {
-  // Clear Background Padang Rumput
-  ctx.fillStyle = '#5bb344';
-  ctx.fillRect(0, 0, arenaWidth, arenaHeight);
-
-  // Ornamen Rumput Pixel
-  ctx.fillStyle = '#4fa338';
-  const gridStep = Math.max(40, arenaShortest * 0.14);
-  for (let x = 20; x < arenaWidth; x += gridStep) {
-    for (let y = 20; y < arenaHeight; y += gridStep) {
-      ctx.fillRect(x, y, 4, 3);
-      ctx.fillRect(x + 2, y - 2, 3, 3);
-    }
-  }
+  ctx.drawImage(padang, 0, 0, arenaWidth, arenaHeight);
 
   // 1. Gambar 5 Huruf Koin di Map (Diameter 13% - 15% dari S)
   const letterRadius = arenaShortest * 0.072;
