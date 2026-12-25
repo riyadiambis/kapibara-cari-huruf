@@ -1030,6 +1030,8 @@ document.getElementById('btn-next-word').addEventListener('click', () => {
   capybara.facing = 1;
   capybara.hopY = 0;
 
+  // Lapor ke Ofilabs setiap 5 kata.
+  if (window.OFI && (currentWordIndex + 1) % 5 === 0) { OFI.selesai(5, 5, 'kata'); OFI.mulai(); }
   const isLastWord = (currentWordIndex === activeWordBank.length - 1);
   if (isLastWord) {
     // Selesai semua 15 kata: kocok ulang tanpa duplikat kata pertama dengan kata terakhir
